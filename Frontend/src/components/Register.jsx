@@ -1,9 +1,16 @@
 import React, { useState, useEffect } from "react";
 
+// Hash SHA-256 côté front (simulation)
+async function hashPassword(plain) {
+  const enc = new TextEncoder().encode(plain);
+  const buf = await window.crypto.subtle.digest("SHA-256", enc);
+  const arr = Array.from(new Uint8Array(buf));
+  return arr.map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
 export default function Register() {
-  
-  const [lastName, setLastName] = useState("");   
-  const [firstName, setFirstName] = useState(""); 
+  const [lastName, setLastName] = useState("");
+  const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -11,12 +18,11 @@ export default function Register() {
   const [success, setSuccess] = useState(false);
   const [users, setUsers] = useState([]);
 
-  
   useEffect(() => {
     const raw = localStorage.getItem("users");
     setUsers(raw ? JSON.parse(raw) : []);
 
-    // ✅ Vider tous les champs au chargement
+    // vider le formulaire au chargement
     setLastName("");
     setFirstName("");
     setEmail("");
@@ -26,26 +32,22 @@ export default function Register() {
     setErrors({});
   }, []);
 
-  
-  const nameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ' -]{2,}$/; 
+  const nameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ' -]{2,}$/;
   const strongPass =
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&~#^+=._-]).{8,}$/;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = {};
 
-    // Nom / Prénom
     if (!nameRegex.test(lastName.trim()))
       errs.lastName = "Nom invalide (min. 2 lettres).";
     if (!nameRegex.test(firstName.trim()))
       errs.firstName = "Prénom invalide (min. 2 lettres).";
 
-    // Email
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       errs.email = "Veuillez entrer une adresse email valide.";
 
-    // Mot de passe
     if (!strongPass.test(password))
       errs.password =
         "Mot de passe trop faible (8+ car., 1 maj, 1 min, 1 chiffre, 1 spécial).";
@@ -53,37 +55,40 @@ export default function Register() {
     if (password !== confirm)
       errs.confirm = "Les mots de passe ne correspondent pas.";
 
-    // Email unique 
     const exists = users.some(
       (u) => u.email.trim().toLowerCase() === email.trim().toLowerCase()
     );
     if (exists) errs.emailUnique = "Cet email est déjà utilisé.";
 
     setErrors(errs);
-
-    if (Object.keys(errs).length === 0) {
-      const next = [
-        ...users,
-        {
-          lastName: lastName.trim(),
-          firstName: firstName.trim(),
-          email: email.trim().toLowerCase(),
-        },
-      ];
-      setUsers(next);
-      localStorage.setItem("users", JSON.stringify(next));
-
-      setSuccess(true);
-
-      
-      setLastName("");
-      setFirstName("");
-      setEmail("");
-      setPassword("");
-      setConfirm("");
-    } else {
+    if (Object.keys(errs).length > 0) {
       setSuccess(false);
+      return;
     }
+
+    //  on stocke un hash du mot de passe
+    const passwordHash = await hashPassword(password);
+
+    const next = [
+      ...users,
+      {
+        lastName: lastName.trim(),
+        firstName: firstName.trim(),
+        email: email.trim().toLowerCase(),
+        passwordHash, // important pour la page de connexion
+      },
+    ];
+    setUsers(next);
+    localStorage.setItem("users", JSON.stringify(next));
+
+    setSuccess(true);
+
+    // vider les champs après succès (on reste sur la page)
+    setLastName("");
+    setFirstName("");
+    setEmail("");
+    setPassword("");
+    setConfirm("");
   };
 
   return (
@@ -93,7 +98,6 @@ export default function Register() {
         <p style={styles.subtitle}>Remplissez les champs pour vous inscrire</p>
 
         <form onSubmit={handleSubmit} style={styles.form} autoComplete="off">
-          {/* NOM */}
           <div style={styles.field}>
             <label style={styles.label}>Nom</label>
             <input
@@ -104,12 +108,9 @@ export default function Register() {
               onChange={(e) => setLastName(e.target.value)}
               autoComplete="off"
             />
-            {errors.lastName && (
-              <div style={styles.error}>{errors.lastName}</div>
-            )}
+            {errors.lastName && <div style={styles.error}>{errors.lastName}</div>}
           </div>
 
-          {/* PRÉNOM */}
           <div style={styles.field}>
             <label style={styles.label}>Prénom</label>
             <input
@@ -120,12 +121,9 @@ export default function Register() {
               onChange={(e) => setFirstName(e.target.value)}
               autoComplete="off"
             />
-            {errors.firstName && (
-              <div style={styles.error}>{errors.firstName}</div>
-            )}
+            {errors.firstName && <div style={styles.error}>{errors.firstName}</div>}
           </div>
 
-          {/* EMAIL */}
           <div style={styles.field}>
             <label style={styles.label}>Adresse email</label>
             <input
@@ -137,12 +135,9 @@ export default function Register() {
               autoComplete="off"
             />
             {errors.email && <div style={styles.error}>{errors.email}</div>}
-            {errors.emailUnique && (
-              <div style={styles.error}>{errors.emailUnique}</div>
-            )}
+            {errors.emailUnique && <div style={styles.error}>{errors.emailUnique}</div>}
           </div>
 
-          {/* MOT DE PASSE */}
           <div style={styles.field}>
             <label style={styles.label}>Mot de passe</label>
             <input
@@ -156,18 +151,15 @@ export default function Register() {
             <p style={styles.hint}>
               🔐 Min. 8 caractères, 1 maj, 1 min, 1 chiffre, 1 spécial.
             </p>
-            {errors.password && (
-              <div style={styles.error}>{errors.password}</div>
-            )}
+            {errors.password && <div style={styles.error}>{errors.password}</div>}
           </div>
 
-          {/* CONFIRMATION */}
           <div style={styles.field}>
             <label style={styles.label}>Confirmer le mot de passe</label>
             <input
               style={styles.input}
               type="password"
-              placeholder=""
+              placeholder="********"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"
@@ -180,8 +172,8 @@ export default function Register() {
           </button>
 
           {success && (
-            <div style={styles.success}>
-              ✅ Compte créé avec succès .
+            <div style={styles.success} aria-live="polite">
+              ✅ Compte créé avec succès. Vous pouvez maintenant vous connecter.
             </div>
           )}
         </form>
@@ -236,7 +228,7 @@ const styles = {
     fontSize: "15px",
     outline: "none",
     background: "#f8fafc",
-    color: "#1e293b", // ✅ Texte foncé pour la saisie
+    color: "#1e293b",
     transition: "0.2s",
   },
   hint: { fontSize: 12, color: "#64748b", marginTop: 6 },
