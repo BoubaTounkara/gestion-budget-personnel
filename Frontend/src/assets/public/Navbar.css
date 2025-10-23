@@ -1,0 +1,64 @@
+/* ===== NAVBAR FINANCE (vert) ===== */
+.finance-navbar {
+  background: linear-gradient(135deg, #064e3b, #0d9488); /* vert foncé -> émeraude */
+  padding: 0.9rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+/* Liens */
+.nav-link {
+  color: #e2f5ec !important;              /* vert très clair */
+  font-weight: 500;
+  margin: 0 0.6rem;
+  transition: color 0.25s ease, transform 0.2s ease;
+}
+
+.nav-link:hover {
+  color: #6ee7b7 !important;               /* vert menthe */
+  transform: translateY(-1px);
+}
+
+/* Lien actif */
+.nav-link.active {
+  color: #34d399 !important;               /* émeraude claire */
+  font-weight: 600;
+  border-bottom: 2px solid #34d399;
+  padding-bottom: 2px;
+}
+
+/* Logo */
+.navbar-brand {
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+}
+
+/* Burger mobile */
+.navbar-toggler {
+  border: none;
+  background: transparent;
+}
+.navbar-toggler-icon {
+  background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba(52,211,153,0.95)' stroke-width='3' stroke-linecap='round' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
+}
+
+/* Responsive */
+@media (max-width: 991px) {
+  .navbar-nav {
+    background: #064e3b;
+    border-radius: 10px;
+    padding: 0.8rem;
+    margin-top: 0.5rem;
+  }
+  .nav-link {
+    text-align: center;
+    margin: 0.35rem 0;
+  }
+  .nav-link.active {
+    border: none;
+    background-color: rgba(52, 211, 153, 0.15);
+    border-radius: 6px;
+  }
+}

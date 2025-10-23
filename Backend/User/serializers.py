@@ -11,8 +11,9 @@ from rest_framework_simplejwt.tokens import RefreshToken
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'email', 'password']
+        fields = ['id', 'email', 'password', 'nom', 'prenom', 'date_naissance']
         extra_kwargs = {'password': {'write_only': True}}
+
 
     # --- Validation du mot de passe
     def validate_password(self, value):
