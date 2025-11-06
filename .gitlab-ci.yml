@@ -70,14 +70,14 @@ analyze_code:
     - echo " Analyse statique SonarQube"
     - npm install -g sonar-scanner
     - sonar-scanner \
-        -D"sonar.projectKey=${SONAR_PROJECT_KEY}" \
-        -D"sonar.projectName=Gestion_Budget" \
-        -D"sonar.sources=." \
-        -D"sonar.host.url=${SONAR_HOST_URL}" \
-        -D"sonar.login=${SONAR_TOKEN}" \
-        -D"sonar.python.coverage.reportPaths=Backend/coverage.xml" \
-        -D"sonar.exclusions=Frontend/node_modules/**,**/migrations/**,**/__pycache__/**" \
-        -D"sonar.javascript.lcov.reportPaths=Frontend/coverage/lcov.info" \
-        -D"sonar.qualitygate.wait=true"
+        -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
+        -Dsonar.projectName="Gestion_Budget" \
+        -Dsonar.sources="." \
+        -Dsonar.host.url="${SONAR_HOST_URL}" \
+        -Dsonar.login="${SONAR_TOKEN}" \
+        -Dsonar.python.coverage.reportPaths="Backend/coverage.xml" \
+        -Dsonar.exclusions="Frontend/node_modules/**,**/migrations/**,**/__pycache__/**" \
+        -Dsonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" \
+        -Dsonar.qualitygate.wait="true"
   only:
     - branches
