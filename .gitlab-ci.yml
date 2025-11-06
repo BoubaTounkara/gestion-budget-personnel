@@ -69,15 +69,6 @@ analyze_code:
   script:
     - echo " Analyse statique SonarQube"
     - npm install -g sonar-scanner
-    - sonar-scanner \
-        -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
-        -Dsonar.projectName="Gestion_Budget" \
-        -Dsonar.sources="." \
-        -Dsonar.host.url="${SONAR_HOST_URL}" \
-        -Dsonar.login="${SONAR_TOKEN}" \
-        -Dsonar.python.coverage.reportPaths="Backend/coverage.xml" \
-        -Dsonar.exclusions="Frontend/node_modules/**,**/migrations/**,**/__pycache__/**" \
-        -Dsonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" \
-        -Dsonar.qualitygate.wait="true"
+    - sonar-scanner -Dsonar.projectKey="${SONAR_PROJECT_KEY}" -Dsonar.projectName="Gestion_Budget" -Dsonar.sources="." -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.login="${SONAR_TOKEN}" -Dsonar.python.coverage.reportPaths="Backend/coverage.xml" -Dsonar.exclusions="Frontend/node_modules/**,**/migrations/**,**/__pycache__/**" -Dsonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" -Dsonar.qualitygate.wait="true"
   only:
     - branches
