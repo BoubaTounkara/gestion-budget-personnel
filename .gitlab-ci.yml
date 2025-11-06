@@ -1,3 +1,5 @@
+image: ubuntu:22.04
+
 stages:
   - build
   - test
@@ -17,25 +19,25 @@ build_app:
   tags:
     - uvs
   script:
-    - echo "Compilation du frontend React"
+    - echo " Compilation du frontend React"
     - cd Frontend
     - npm install
     - npm run build
     - cd ..
-    - echo "Vérification du backend Django"
+    - echo " Vérification du backend Django"
     - cd Backend
     - pip install -r requirements.txt
-    - python manage.py check
+    - python3 manage.py check
   only:
     - branches
 
-# ---- TEST ----
+# ----  TEST ----
 test_backend:
   stage: test
   tags:
     - uvs
   script:
-    - echo "Exécution des tests Django avec couverture"
+    - echo " Exécution des tests Django avec couverture"
     - cd Backend
     - pip install coverage
     - coverage run manage.py test
@@ -46,13 +48,13 @@ test_backend:
   only:
     - branches
 
-# ---- ANALYSE STATIQUE ----
+# ----  ANALYSE STATIQUE ----
 analyze_code:
   stage: analyze
   tags:
     - uvs
   script:
-    - echo "Analyse statique SonarQube"
+    - echo " Analyse statique SonarQube"
     - npm install -g sonar-scanner
     - sonar-scanner \
         -Dsonar.projectKey=$SONAR_PROJECT_KEY \
