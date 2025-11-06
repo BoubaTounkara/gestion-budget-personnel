@@ -11,16 +11,18 @@ before_script:
   - apt-get update -y
   - apt-get install -y curl unzip openjdk-17-jdk python3 python3-pip nodejs npm
 
-# ---- 1️BUILD ----
+# ----  BUILD ----
 build_app:
   stage: build
+  tags:
+    - uvs
   script:
-    - echo "🔧 Compilation du frontend React"
+    - echo "Compilation du frontend React"
     - cd Frontend
     - npm install
     - npm run build
     - cd ..
-    - echo "🔧 Vérification du backend Django"
+    - echo "Vérification du backend Django"
     - cd Backend
     - pip install -r requirements.txt
     - python manage.py check
@@ -30,8 +32,10 @@ build_app:
 # ---- TEST ----
 test_backend:
   stage: test
+  tags:
+    - uvs
   script:
-    - echo " Tests Django avec couverture"
+    - echo "Exécution des tests Django avec couverture"
     - cd Backend
     - pip install coverage
     - coverage run manage.py test
@@ -42,11 +46,13 @@ test_backend:
   only:
     - branches
 
-# ----  ANALYSE STATIQUE ----
+# ---- ANALYSE STATIQUE ----
 analyze_code:
   stage: analyze
+  tags:
+    - uvs
   script:
-    - echo " Analyse statique SonarQube"
+    - echo "Analyse statique SonarQube"
     - npm install -g sonar-scanner
     - sonar-scanner \
         -Dsonar.projectKey=$SONAR_PROJECT_KEY \
