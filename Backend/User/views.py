@@ -1,8 +1,11 @@
 import re
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import AllowAny
+
 from rest_framework_simplejwt.tokens import RefreshToken
+
 from .serializers import UserSerializer, CustomTokenSerializer
 from .models import User
 
@@ -17,6 +20,7 @@ from django.shortcuts import get_object_or_404
 # INSCRIPTION UTILISATEUR
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def register_user(request):
     """
     Crée un utilisateur si email unique et mot de passe valide.
@@ -65,6 +69,7 @@ def register_user(request):
 # CONNEXION UTILISATEUR
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def login_user(request):
     """
     Authentifie un utilisateur via email et mot de passe.
@@ -96,110 +101,7 @@ def login_user(request):
 SECRET_KEY = getattr(settings, "SECRET_KEY", "secret_key")
 
 
-@api_view(['POST'])
-def reset_request(request):
-    """
-    Reçoit {email} et envoie un lien de réinitialisation.
-    Répond toujours le même message, même si l’utilisateur n’existe pas.
-    """
-    email = request.data.get("email")
-    if not email:
-        return Response({"message": "Email requis"}, status=status.HTTP_400_BAD_REQUEST)
-
-    try:
-        user = User.objects.get(email=email)
-    except User.DoesNotExist:
-        # Réponse générique (sécurité)
-        return Response(
-            {"message": "Si un compte existe avec cet email, un lien de réinitialisation a été envoyé."},
-            status=status.HTTP_200_OK
-        )
-
-    # Génération du token JWT (15 min de validité)
-    payload = {"email": user.email, "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=15)}
-    token = jwt.encode(payload, SECRET_KEY, algorithm="HS256")
-
-    reset_link = f"http://localhost:8000/api/user/reset-password/?token={token}"
+# MVP uniquement - Fonction reset_request supprimée
 
 
-
-    subject = "Réinitialisation de votre mot de passe"
-    message = f"""
-Bonjour {user.email},
-
-Vous avez demandé à réinitialiser votre mot de passe.
-Veuillez cliquer sur le lien ci-dessous pour choisir un nouveau mot de passe :
-
-{reset_link}
-
-Ce lien expirera dans 15 minutes.
-
-Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.
-"""
-
-    try:
-        send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            fail_silently=False,
-        )
-    except Exception as e:
-        return Response({"message": f"Erreur lors de l'envoi de l'email : {e}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    return Response(
-        {"message": "Si un compte existe avec cet email, un lien de réinitialisation a été envoyé."},
-        status=status.HTTP_200_OK
-    )
-
-
-@api_view(['GET'])
-def reset_validate(request, token):
-    """
-    Vérifie si un token de réinitialisation est encore valide.
-    """
-    try:
-        jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        return Response({"message": "Token valide"}, status=status.HTTP_200_OK)
-    except jwt.ExpiredSignatureError:
-        return Response({"message": "Lien invalide ou expiré"}, status=status.HTTP_400_BAD_REQUEST)
-    except jwt.InvalidTokenError:
-        return Response({"message": "Lien invalide ou expiré"}, status=status.HTTP_400_BAD_REQUEST)
-
-
-@api_view(['POST'])
-def reset_password(request):
-    """
-    Réinitialise le mot de passe via un token JWT valide.
-    Reçoit {token, newPassword}.
-    """
-    token = request.data.get("token")
-    new_password = request.data.get("newPassword")
-
-    if not token or not new_password:
-        return Response({"message": "Token et mot de passe requis"}, status=status.HTTP_400_BAD_REQUEST)
-
-    try:
-        decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        email = decoded.get("email")
-        user = get_object_or_404(User, email=email)
-
-        # Vérifie la complexité du mot de passe
-        pattern = r'^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$'
-        if not re.match(pattern, new_password):
-            return Response(
-                {"message": "Le mot de passe doit contenir au moins 8 caractères, une majuscule, un chiffre et un symbole."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Mise à jour du mot de passe
-        user.password = make_password(new_password)
-        user.save()
-
-        return Response({"message": "Mot de passe mis à jour avec succès."}, status=status.HTTP_200_OK)
-
-    except jwt.ExpiredSignatureError:
-        return Response({"message": "Lien invalide ou expiré"}, status=status.HTTP_400_BAD_REQUEST)
-    except jwt.InvalidTokenError:
-        return Response({"message": "Lien invalide ou expiré"}, status=status.HTTP_400_BAD_REQUEST)
+# MVP uniquement - Fonctions de reset password supprimées

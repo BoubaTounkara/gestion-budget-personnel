@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { use, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginUser } from "../services/auth/serviceLogin";
+import { useAuth } from "../context/UserAuth";
 import "../assets/public/Login.css";
 import "bootstrap/dist/css/bootstrap.min.css";
+
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -10,6 +12,7 @@ export default function Login() {
   const [message, setMessage] = useState("");
   const [type, setType] = useState("");
   const navigate = useNavigate();
+  const {login} = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -17,21 +20,39 @@ export default function Login() {
     setType("");
 
     try {
+      // 🔐 Appel à l'API
       const data = await loginUser(email, pwd);
+
+      console.log("Réponse backend login :", data);
+
+
       setMessage(data.message || "Connexion réussie !");
       setType("success");
-      setTimeout(() => navigate("/dashboard"), 1000);
+
+      // ✅ Si la connexion réussit, on stocke le token (si tu en as un)
+      const token = data.token || data.access; // selon la structure de ta réponse
+      if (token) {
+        localStorage.setItem("token", token);
+        login(token); // Met à jour le contexte d'authentification
+        navigate("/dashboard", { replace: true });
+      } else {
+        setMessage("Token de connexion manquant");
+        setType("error");
+      }
+
+
     } catch (err) {
       setMessage(err.message || "Erreur de connexion");
       setType("error");
     }
   };
 
+
   return (
     <div className="login-wrapper d-flex align-items-center justify-content-center">
       <div className="login-container shadow-lg">
         <div className="text-center mb-4">
-          <h2 className="fw-bold text-success">Bienvenue 👋</h2>
+          <h2 className="fw-bold text-success">Bienvenue </h2>
           <p className="text-muted">Connectez-vous pour accéder à votre espace</p>
         </div>
 
@@ -75,11 +96,7 @@ export default function Login() {
             Se connecter
           </button>
 
-          <div className="text-center mt-3">
-            <a href="/forgot" className="link-green text-decoration-none">
-              Mot de passe oublié ?
-            </a>
-          </div>
+          {/* MVP uniquement - Lien mot de passe oublié supprimé */}
         </form>
 
         <div className="mt-4 text-center">

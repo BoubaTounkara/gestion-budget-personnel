@@ -14,5 +14,7 @@ urlpatterns = [
     # URLs pour les dépenses
     path('expenses/', views.ExpenseListCreateView.as_view(), name='expense-list-create'),
     path('expenses/<int:pk>/', views.ExpenseRetrieveUpdateDestroyView.as_view(), name='expense-detail'),
+
+    
 ]
 
