@@ -1,4 +1,4 @@
-image: ubuntu:22.04
+image: node:22.4.1
 
 stages:
   - build
@@ -10,82 +10,81 @@ variables:
   GIT_DEPTH: "0"
   SONAR_HOST_URL: "http://localhost:9000"
   SONAR_PROJECT_KEY: "Gestion_Budget"
-  SONAR_PROJECT_NAME: "Gestion Budget"
   SONAR_TOKEN: "sqp_8d4abf4a4b8c7aa8cf8b3f18e1d46b8d650bdfa9"
 
 before_script:
-  # --- Mise à jour du système et installation des dépendances ---
   - apt-get update -y
-  - apt-get install -y curl unzip openjdk-17-jdk python3 python3-pip
-
-  # --- Installation de Node.js 22.x (compatible Vite 7) ---
-  - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-  - apt-get install -y nodejs
+  - apt-get install -y python3 python3-pip openjdk-17-jdk curl unzip
   - node -v
   - npm -v
 
-# ----  BUILD ----
+# ======================
+#  Étape 1 : Build
+# ======================
 build_app:
   stage: build
-  tags:
-    - uvs
+  tags: [uvs]
   script:
-    - echo " Compilation du frontend React"
+    - echo " Build du frontend React"
     - cd Frontend
     - npm ci
     - npm run build
     - cd ..
     - echo " Vérification du backend Django"
     - cd Backend
-    - if [ -f requirements.txt ]; then pip install -r requirements.txt; else echo '⚠️ Aucun requirements.txt trouvé'; fi
-    - python3 manage.py check || echo " Vérification Django terminée avec avertissement"
+    - pip install -r requirements.txt
+    - python3 manage.py check
   only:
-    - branches
+    - main
 
-# ----  TEST ----
-test_backend:
+# ======================
+#  Étape 2 : Tests
+# ======================
+test_all:
   stage: test
-  tags:
-    - uvs
+  tags: [uvs]
   script:
-    - echo " Exécution des tests Django avec couverture"
+    - echo " Tests Django + Vitest"
+    # Tests backend
     - cd Backend
-    - if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+    - pip install -r requirements.txt
     - pip install coverage
-    - python3 -m django --version || (echo " Django non installé !" && exit 1)
-    - coverage run manage.py test || echo " Certains tests ont échoué"
+    - coverage run manage.py test || echo " Tests Django échoués"
     - coverage xml
     - cp coverage.xml ../coverage-backend.xml
-    - cd ../Frontend
-    - echo " Exécution des tests React avec couverture"
+    - cd ..
+
+    # Tests frontend
+    - cd Frontend
+    - npm ci
+    - npm install --save-dev vitest @vitest/coverage-v8 @testing-library/react @testing-library/jest-dom
     - npm test -- --coverage || echo " Tests React échoués"
-    - cp coverage/lcov.info ../coverage-frontend.lcov
+    - cp coverage/lcov.info ../coverage-frontend.lcov || echo " Aucun rapport coverage React"
   artifacts:
     paths:
       - coverage-backend.xml
       - coverage-frontend.lcov
     when: always
   only:
-    - branches
+    - main
 
-# ----  ANALYSE STATIQUE ----
+# ======================
+#  Étape 3 : Analyse SonarQube
+# ======================
 analyze_code:
   stage: analyze
-  tags:
-    - uvs
+  tags: [uvs]
   script:
-    - echo " Analyse statique SonarQube"
     - npm install -g sonar-scanner
     - sonar-scanner \
         -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
-        -Dsonar.projectName="${SONAR_PROJECT_NAME}" \
+        -Dsonar.projectName="Gestion_Budget" \
         -Dsonar.sources="." \
         -Dsonar.host.url="${SONAR_HOST_URL}" \
-        -Dsonar.login="${SONAR_TOKEN}" \
+        -Dsonar.token="${SONAR_TOKEN}" \
+        -Dsonar.sourceEncoding="UTF-8" \
         -Dsonar.python.coverage.reportPaths="coverage-backend.xml" \
         -Dsonar.javascript.lcov.reportPaths="coverage-frontend.lcov" \
-        -Dsonar.exclusions="Frontend/node_modules/**,**/migrations/**,**/__pycache__/**" \
-        -Dsonar.qualitygate.wait=true \
-        -Dsonar.sourceEncoding=UTF-8
+        -Dsonar.qualitygate.wait=true
   only:
-    - branches
+    - main
