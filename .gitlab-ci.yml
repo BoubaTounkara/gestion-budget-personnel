@@ -8,9 +8,13 @@ stages:
 variables:
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
   GIT_DEPTH: "0"
+  SONAR_HOST_URL: "http://localhost:9000"
+  SONAR_PROJECT_KEY: "Gestion_Budget"
+  SONAR_PROJECT_NAME: "Gestion Budget"
+  SONAR_TOKEN: "sqp_8d4abf4a4b8c7aa8cf8b3f18e1d46b8d650bdfa9"
 
 before_script:
-  # --- Mise à jour du système et installation des dépendances principales ---
+  # --- Mise à jour du système et installation des dépendances ---
   - apt-get update -y
   - apt-get install -y curl unzip openjdk-17-jdk python3 python3-pip
 
@@ -34,7 +38,7 @@ build_app:
     - echo " Vérification du backend Django"
     - cd Backend
     - if [ -f requirements.txt ]; then pip install -r requirements.txt; else echo '⚠️ Aucun requirements.txt trouvé'; fi
-    - python3 manage.py check || echo "⚠️ Vérification Django terminée avec avertissement"
+    - python3 manage.py check || echo " Vérification Django terminée avec avertissement"
   only:
     - branches
 
@@ -46,17 +50,20 @@ test_backend:
   script:
     - echo " Exécution des tests Django avec couverture"
     - cd Backend
-    # Installation de toutes les dépendances nécessaires
     - if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
     - pip install coverage
-    # Vérification que Django est bien installé avant d'exécuter les tests
-    - python3 -m django --version || (echo "❌ Django n'est pas installé !" && exit 1)
-    # Lancement des tests avec couverture
-    - coverage run manage.py test || echo "⚠️ Certains tests ont échoué"
+    - python3 -m django --version || (echo " Django non installé !" && exit 1)
+    - coverage run manage.py test || echo " Certains tests ont échoué"
     - coverage xml
+    - cp coverage.xml ../coverage-backend.xml
+    - cd ../Frontend
+    - echo " Exécution des tests React avec couverture"
+    - npm test -- --coverage || echo " Tests React échoués"
+    - cp coverage/lcov.info ../coverage-frontend.lcov
   artifacts:
     paths:
-      - Backend/coverage.xml
+      - coverage-backend.xml
+      - coverage-frontend.lcov
     when: always
   only:
     - branches
@@ -69,6 +76,16 @@ analyze_code:
   script:
     - echo " Analyse statique SonarQube"
     - npm install -g sonar-scanner
-    - sonar-scanner -Dsonar.projectKey="${SONAR_PROJECT_KEY}" -Dsonar.projectName="Gestion_Budget" -Dsonar.sources="." -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.login="${SONAR_TOKEN}" -Dsonar.python.coverage.reportPaths="Backend/coverage.xml" -Dsonar.exclusions="Frontend/node_modules/**,**/migrations/**,**/__pycache__/**" -Dsonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" -Dsonar.qualitygate.wait="true"
+    - sonar-scanner \
+        -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
+        -Dsonar.projectName="${SONAR_PROJECT_NAME}" \
+        -Dsonar.sources="." \
+        -Dsonar.host.url="${SONAR_HOST_URL}" \
+        -Dsonar.login="${SONAR_TOKEN}" \
+        -Dsonar.python.coverage.reportPaths="coverage-backend.xml" \
+        -Dsonar.javascript.lcov.reportPaths="coverage-frontend.lcov" \
+        -Dsonar.exclusions="Frontend/node_modules/**,**/migrations/**,**/__pycache__/**" \
+        -Dsonar.qualitygate.wait=true \
+        -Dsonar.sourceEncoding=UTF-8
   only:
     - branches
