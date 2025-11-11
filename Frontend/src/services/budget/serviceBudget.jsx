@@ -26,52 +26,24 @@ export const createBudget = async (amount, month, year) => {
 };
 
 /**
- * 📝 Modifier un budget existant
+ * 🧾 Ajuster un budget (mise à jour partielle)
  */
-export const updateBudget = async (id, amount, month, year) => {
+export const updateBudget = async (id, amount) => {
   try {
-    const response = await api.put(`budget/budgets/${id}/`, { amount, month, year });
+    // PATCH = mise à jour partielle (seulement le montant)
+    const response = await api.patch(`budget/budgets/${id}/`, { amount });
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Erreur lors de la mise à jour du budget");
+    throw new Error(error.response?.data?.message || "Erreur lors de l'ajustement du budget");
   }
 };
 
-/**
- * ❌ Supprimer un budget
- */
+
 export const deleteBudget = async (id) => {
   try {
     const response = await api.delete(`budget/budgets/${id}/`);
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.message || "Erreur lors de la suppression du budget");
-  }
-};
-
-/**
- * 📆 Récupérer le budget du mois en cours
- */
-export const getCurrentMonthBudget = async () => {
-  try {
-    const response = await api.get("budget/budgets/current-month/");
-    return response.data;
-  } catch (error) {
-    throw new Error(error.response?.data?.message || "Aucun budget trouvé pour ce mois");
-  }
-};
-
-/**
- * 📊 Récupérer le résumé d’un budget (avec dépenses par catégorie)
- */
-export const getBudgetSummary = async (year, month) => {
-  try {
-    const url = year && month
-      ? `budget/budgets/summary/${year}/${month}/`
-      : "budget/budgets/summary/";
-    const response = await api.get(url);
-    return response.data;
-  } catch (error) {
-    throw new Error(error.response?.data?.message || "Erreur lors du chargement du résumé");
   }
 };

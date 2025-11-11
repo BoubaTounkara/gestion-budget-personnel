@@ -5,8 +5,6 @@ import {
   createBudget,
   updateBudget,
   deleteBudget,
-  getCurrentMonthBudget,
-  getBudgetSummary,
 } from "../services/budget/serviceBudget";
 
 export default function GestionBudget() {
@@ -54,6 +52,26 @@ export default function GestionBudget() {
     try {
       const response = await deleteBudget(id);
       setMessage(response.message);
+      fetchBudgets();
+    } catch (err) {
+      setMessage(err.message);
+    }
+  };
+
+  // ✅ Ajuster le budget existant
+  const handleAdjust = async (budget) => {
+    const nouveauMontant = prompt(
+      `Montant actuel : ${budget.amount} €\nEntrez le nouveau montant :`
+    );
+
+    if (!nouveauMontant || isNaN(nouveauMontant)) {
+      alert("Veuillez entrer un montant valide.");
+      return;
+    }
+
+    try {
+      const response = await updateBudget(budget.id, parseFloat(nouveauMontant));
+      setMessage(response.message || "Budget ajusté avec succès !");
       fetchBudgets();
     } catch (err) {
       setMessage(err.message);
@@ -122,7 +140,7 @@ export default function GestionBudget() {
         </div>
       </form>
 
-      {/* Tableau des budgets */}
+      {/* Tableau */}
       {loading ? (
         <p>Chargement...</p>
       ) : budgets.length === 0 ? (
@@ -134,9 +152,6 @@ export default function GestionBudget() {
               <th>Mois</th>
               <th>Année</th>
               <th>Montant (€)</th>
-              <th>Dépensé (€)</th>
-              <th>Restant (€)</th>
-              <th>Utilisation (%)</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -146,18 +161,13 @@ export default function GestionBudget() {
                 <td>{b.month_name}</td>
                 <td>{b.year}</td>
                 <td>{b.amount}</td>
-                <td>{b.total_expenses}</td>
-                <td>{b.remaining_amount}</td>
                 <td>
-                  <span
-                    className={
-                      b.percentage_used > 80 ? "text-danger" : "text-success"
-                    }
+                  <button
+                    onClick={() => handleAdjust(b)}
+                    className="btn btn-sm btn-outline-primary me-2"
                   >
-                    {b.percentage_used.toFixed(1)}%
-                  </span>
-                </td>
-                <td>
+                    Ajuster budget
+                  </button>
                   <button
                     onClick={() => handleDelete(b.id)}
                     className="btn btn-sm btn-outline-danger"
