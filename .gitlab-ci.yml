@@ -3,18 +3,13 @@ image: node:22.4.1
 stages:
   - build
   - test
-  - analyze
 
 variables:
-  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
   GIT_DEPTH: "0"
-  SONAR_HOST_URL: "http://localhost:9000"
-  SONAR_PROJECT_KEY: "Gestion_Budget"
-  SONAR_TOKEN: "sqp_8d4abf4a4b8c7aa8cf8b3f18e1d46b8d650bdfa9"
 
 before_script:
   - apt-get update -y
-  - apt-get install -y python3 python3-pip python3-venv openjdk-17-jdk curl unzip
+  - apt-get install -y python3 python3-pip python3-venv
   - node -v
   - npm -v
 
@@ -71,6 +66,7 @@ test_all:
       - coverage-frontend.lcov
     when: always
   only:
+<<<<<<< HEAD
     - main
 
 # ======================
@@ -94,3 +90,6 @@ analyze_code:
   allow_failure: true
   only:
     - main
+=======
+    - main
+>>>>>>> f7e20d96957e2b4582f0a03d6ea621e16cfcc59a
