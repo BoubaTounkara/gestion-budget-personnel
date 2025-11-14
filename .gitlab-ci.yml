@@ -25,11 +25,10 @@ build_app:
     - |
       if [ -d "Frontend" ]; then
         cd Frontend
-        if [ -f "package-lock.json" ]; then
-          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-        else
-          npm install --legacy-peer-deps
-        fi
+        # Supprimer node_modules et package-lock.json pour éviter le bug npm avec les dépendances optionnelles
+        rm -rf node_modules package-lock.json 2>/dev/null || true
+        # Installation propre des dépendances
+        npm install --legacy-peer-deps --no-audit
         npm run build
         cd ..
       else
@@ -103,11 +102,10 @@ test_frontend:
     - |
       if [ -d "Frontend" ]; then
         cd Frontend
-        if [ -f "package-lock.json" ]; then
-          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-        else
-          npm install --legacy-peer-deps
-        fi
+        # Supprimer node_modules et package-lock.json pour éviter le bug npm avec les dépendances optionnelles
+        rm -rf node_modules package-lock.json 2>/dev/null || true
+        # Installation propre des dépendances
+        npm install --legacy-peer-deps --no-audit
         npm install --save-dev --legacy-peer-deps vitest @vitest/coverage-v8 @testing-library/react @testing-library/jest-dom || true
         npm run test:ci 2>&1 || npm test -- --coverage --run 2>&1 || echo "⚠️ Tests React échoués ou ignorés"
         if [ -d "coverage" ] && [ -f "coverage/lcov.info" ]; then
