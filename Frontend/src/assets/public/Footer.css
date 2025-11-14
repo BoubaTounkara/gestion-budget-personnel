@@ -1,0 +1,56 @@
+/* ===== FOOTER FINANCE (harmonisé avec navbar) ===== */
+.finance-footer {
+  background: linear-gradient(135deg, #052e16, #064e3b);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  width: 100%;
+}
+
+/* Logo & titre */
+.text-emerald {
+  color: #34d399 !important;
+}
+
+/* Liens simples */
+.footer-link {
+  color: #d1fae5;
+  margin: 0 0.7rem;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.25s ease;
+}
+
+.footer-link:hover {
+  color: #6ee7b7;
+}
+
+/* Réseaux sociaux */
+.social-icon {
+  color: #a7f3d0;
+  font-size: 1.3rem;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.social-icon:hover {
+  transform: scale(1.2);
+  color: #34d399;
+}
+
+/* Texte bas */
+.text-footer {
+  color: #a7f3d0;
+  opacity: 0.85;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .footer-link {
+    display: block;
+    margin: 0.4rem 0;
+  }
+
+  .social-icon {
+    font-size: 1.6rem;
+  }
+}

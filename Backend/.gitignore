@@ -1,0 +1,72 @@
+# =======================
+# ⚙️ DJANGO BACKEND
+# =======================
+
+# Environnements virtuels
+venv/
+env/
+
+# Fichiers de base de données
+db.sqlite3
+
+# Fichiers de migration compilés
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+
+# Répertoires Django
+/staticfiles/
+media/
+
+# Fichiers d’environnement
+.env
+*.env
+
+# Logs
+*.log
+
+# Fichiers temporaires
+*.pot
+*.mo
+*.tmp
+*.bak
+
+# =======================
+# ⚛️ REACT FRONTEND
+# =======================
+
+# Dépendances Node.js
+node_modules/
+
+# Build et cache
+build/
+dist/
+.cache/
+.npm/
+.eslintcache
+
+# Fichiers de configuration locaux
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Outils et éditeurs
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# =======================
+# 🧹 AUTRES
+# =======================
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Sauvegardes d’éditeurs
+*.swp
+*.swo
+*~
