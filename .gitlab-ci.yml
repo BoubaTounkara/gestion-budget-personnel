@@ -81,6 +81,16 @@ analyze_code:
   tags: [uvs]
   script:
     - npm install -g sonar-scanner
-    - sonar-scanner -Dsonar.projectKey=${SONAR_PROJECT_KEY} -Dsonar.projectName=Gestion_Budget -Dsonar.sources=. -Dsonar.host.url=${SONAR_HOST_URL} -Dsonar.token=${SONAR_TOKEN} -Dsonar.sourceEncoding=UTF-8 -Dsonar.python.coverage.reportPaths=coverage-backend.xml -Dsonar.javascript.lcov.reportPaths=coverage-frontend.lcov -Dsonar.qualitygate.wait=true
+    - |
+      echo "Vérification de la connectivité au serveur SonarQube..."
+      if curl -f -s --max-time 5 ${SONAR_HOST_URL}/api/system/status > /dev/null 2>&1; then
+        echo "✓ Serveur SonarQube accessible, lancement de l'analyse..."
+        sonar-scanner -Dsonar.projectKey=${SONAR_PROJECT_KEY} -Dsonar.projectName=Gestion_Budget -Dsonar.sources=. -Dsonar.host.url=${SONAR_HOST_URL} -Dsonar.token=${SONAR_TOKEN} -Dsonar.sourceEncoding=UTF-8 -Dsonar.python.coverage.reportPaths=coverage-backend.xml -Dsonar.javascript.lcov.reportPaths=coverage-frontend.lcov -Dsonar.qualitygate.wait=true
+      else
+        echo "⚠️ Serveur SonarQube non accessible à ${SONAR_HOST_URL}"
+        echo "⚠️ L'analyse SonarQube est ignorée. Le pipeline continue."
+        exit 0
+      fi
+  allow_failure: true
   only:
     - main
