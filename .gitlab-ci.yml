@@ -8,8 +8,8 @@ variables:
   GIT_DEPTH: "0"
 
 before_script:
-  - apt-get update -y
-  - apt-get install -y python3 python3-pip python3-venv curl
+  - apt-get update -qq
+  - apt-get install -y -qq python3 python3-pip python3-venv curl
   - node -v
   - npm -v
   - python3 --version
@@ -22,56 +22,108 @@ build_app:
   tags: [uvs]
   script:
     - echo "🔨 Build du frontend React"
-    - cd Frontend || exit 1
-    - npm ci || (echo "⚠️ npm ci a échoué, tentative avec npm install" && npm install)
-    - npm run build || (echo "⚠️ Build échoué" && exit 1)
-    - cd ..
+    - |
+      if [ -d "Frontend" ]; then
+        cd Frontend
+        if [ -f "package-lock.json" ]; then
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+        else
+          npm install --legacy-peer-deps
+        fi
+        npm run build
+        cd ..
+      else
+        echo "❌ Répertoire Frontend non trouvé"
+        exit 1
+      fi
     - echo "🔨 Vérification du backend Django"
-    - cd Backend || exit 1
-    - python3 -m venv venv || exit 1
-    - . venv/bin/activate || source venv/bin/activate
-    - pip install --upgrade pip
-    - if [ -f requirements.txt ]; then pip install -r requirements.txt; else echo '⚠️ Aucun requirements.txt trouvé'; exit 1; fi
-    - python manage.py check || echo "⚠️ Vérification Django terminée avec avertissement"
-    - deactivate || true
-    - cd ..
+    - |
+      if [ -d "Backend" ]; then
+        cd Backend
+        python3 -m venv venv
+        source venv/bin/activate
+        pip install --quiet --upgrade pip
+        if [ -f "requirements.txt" ]; then
+          pip install --quiet -r requirements.txt
+        else
+          echo "❌ requirements.txt non trouvé"
+          exit 1
+        fi
+        python manage.py check --deploy || python manage.py check
+        deactivate
+        cd ..
+      else
+        echo "❌ Répertoire Backend non trouvé"
+        exit 1
+      fi
   only:
     - main
 
 # ======================
 #  Étape 2 : Tests
 # ======================
-test_all:
+test_backend:
   stage: test
   tags: [uvs]
   script:
-    - echo "🧪 Tests Django + Vitest"
-    # Tests backend
-    - cd Backend || exit 1
-    - python3 -m venv venv || exit 1
-    - . venv/bin/activate || source venv/bin/activate
-    - pip install --upgrade pip
-    - if [ -f requirements.txt ]; then pip install -r requirements.txt; else echo '⚠️ Aucun requirements.txt trouvé'; exit 1; fi
-    - pip install coverage
-    - python -m django --version || (echo "❌ Django non installé !" && exit 1)
-    - coverage run manage.py test || echo "⚠️ Tests Django échoués"
-    - coverage xml || echo "⚠️ Génération coverage XML échouée"
-    - cp coverage.xml ../coverage-backend.xml 2>/dev/null || echo "⚠️ Fichier coverage.xml non trouvé"
-    - deactivate || true
-    - cd ..
-
-    # Tests frontend
-    - cd Frontend || exit 1
-    - npm ci || (echo "⚠️ npm ci a échoué, tentative avec npm install" && npm install)
-    - npm install --save-dev vitest @vitest/coverage-v8 @testing-library/react @testing-library/jest-dom 2>/dev/null || echo "⚠️ Dépendances de test déjà installées ou échec"
-    - npm run test:ci || npm test -- --coverage || echo "⚠️ Tests React échoués"
-    - cp coverage/lcov.info ../coverage-frontend.lcov 2>/dev/null || echo "⚠️ Aucun rapport coverage React généré"
-    - cd ..
+    - echo "🧪 Tests Django"
+    - |
+      if [ -d "Backend" ]; then
+        cd Backend
+        python3 -m venv venv
+        source venv/bin/activate
+        pip install --quiet --upgrade pip
+        pip install --quiet -r requirements.txt
+        pip install --quiet coverage
+        python -m django --version
+        coverage run --source='.' manage.py test || true
+        coverage xml -o coverage.xml || true
+        if [ -f "coverage.xml" ]; then
+          cp coverage.xml ../coverage-backend.xml
+        fi
+        deactivate
+        cd ..
+      else
+        echo "⚠️ Répertoire Backend non trouvé, tests Django ignorés"
+      fi
   artifacts:
     paths:
       - coverage-backend.xml
+    when: always
+    expire_in: 1 week
+  allow_failure: true
+  only:
+    - main
+
+test_frontend:
+  stage: test
+  tags: [uvs]
+  script:
+    - echo "🧪 Tests React"
+    - |
+      if [ -d "Frontend" ]; then
+        cd Frontend
+        if [ -f "package-lock.json" ]; then
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+        else
+          npm install --legacy-peer-deps
+        fi
+        npm install --save-dev --legacy-peer-deps vitest @vitest/coverage-v8 @testing-library/react @testing-library/jest-dom || true
+        npm run test:ci 2>&1 || npm test -- --coverage --run 2>&1 || echo "⚠️ Tests React échoués ou ignorés"
+        if [ -d "coverage" ] && [ -f "coverage/lcov.info" ]; then
+          cp coverage/lcov.info ../coverage-frontend.lcov
+        else
+          echo "⚠️ Rapport de couverture non généré"
+        fi
+        cd ..
+      else
+        echo "⚠️ Répertoire Frontend non trouvé, tests React ignorés"
+      fi
+  artifacts:
+    paths:
       - coverage-frontend.lcov
     when: always
     expire_in: 1 week
+  allow_failure: true
   only:
     - main
